@@ -1329,6 +1329,27 @@
         <description>INITIALISING</description>
       </entry>
     </enum>
+    <enum name="TRACKER_RF_STATUS_FLAGS" bitmask="true">
+      <description>Flags in TRACKER_RF_STATUS.flags</description>
+      <entry value="1" name="TRACKER_RF_STATUS_FLAGS_SIG_VALID">
+        <description>DTC sigValid debounced true</description>
+      </entry>
+      <entry value="2" name="TRACKER_RF_STATUS_FLAGS_LOCKED">
+        <description>Mode-6 dither lock active</description>
+      </entry>
+    </enum>
+    <enum name="TRACKER_MESH_INFO_FLAGS" bitmask="true">
+      <description>Flags in TRACKER_MESH_INFO.flags</description>
+      <entry value="1" name="TRACKER_MESH_INFO_FLAGS_LOCAL">
+        <description>This node is the tracker / GDT (Mesh1.NodeId)</description>
+      </entry>
+      <entry value="2" name="TRACKER_MESH_INFO_FLAGS_AIRCRAFT">
+        <description>This node is the tracked aircraft / ADT</description>
+      </entry>
+      <entry value="4" name="TRACKER_MESH_INFO_FLAGS_ACTIVE">
+        <description>RemoteStatus timeout:true (present on mesh)</description>
+      </entry>
+    </enum>
     <enum name="OSD_PARAM_CONFIG_TYPE">
       <description>The type of parameter for the OSD parameter editor.</description>
       <entry value="0" name="OSD_PARAM_NONE"/>
@@ -2060,6 +2081,44 @@
       <field type="uint16_t[4]" name="totalcurrent" units="mAh">Total current.</field>
       <field type="uint16_t[4]" name="rpm" units="rpm">RPM (eRPM).</field>
       <field type="uint16_t[4]" name="count">count of telemetry packets received (wraps at 65535).</field>
+    </message>
+    <message id="11050" name="TRACKER_RF_STATUS">
+      <description>AntennaTracker RF scan/track status for remote-control GCS (ICD RF status).</description>
+      <field type="uint32_t" name="time_boot_ms" units="ms">Timestamp (time since system boot).</field>
+      <field type="float" name="rssi_pct" units="dB">dB below session peak (legacy field name; not a percent). 200 = peak unknown.</field>
+      <field type="float" name="snr_db" units="dB">DTC SNR; -1 if unknown.</field>
+      <field type="float" name="dir_dbm" units="dBm">Directional-chain level.</field>
+      <field type="float" name="omni_dbm" units="dBm">Omni / non-directional chain level; typically -120 if unavailable.</field>
+      <field type="float" name="pan_deg" units="deg">Pan at lock or best aim.</field>
+      <field type="float" name="tilt_deg" units="deg">Tilt at lock or best aim.</field>
+      <field type="float" name="dither_l_pct" units="dBm">Pan dither left sample (legacy field name).</field>
+      <field type="float" name="dither_c_pct" units="dBm">Shared dither center sample (legacy field name).</field>
+      <field type="float" name="dither_r_pct" units="dBm">Pan dither right sample (legacy field name).</field>
+      <field type="float" name="dither_d_pct" units="dBm">Tilt dither down sample; 0 if yaw-only (legacy field name).</field>
+      <field type="float" name="dither_u_pct" units="dBm">Tilt dither up sample; 0 if yaw-only (legacy field name).</field>
+      <field type="float" name="pan_dither_width_deg" units="deg">Adaptive pan dither half-width.</field>
+      <field type="float" name="tilt_dither_width_deg" units="deg">Adaptive tilt dither half-width.</field>
+      <field type="int8_t" name="node_local">Local / GDT mesh node id; -1 unknown.</field>
+      <field type="int8_t" name="node_aircraft">Aircraft mesh node id; -1 unknown.</field>
+      <field type="uint8_t" name="phase">RF phase code (0 none, 1 pan sweep, 2 tilt sweep, 3 dither, 4 settle, 10 coarse yaw, 11 coarse pitch, 12 yaw grid flush).</field>
+      <field type="uint8_t" name="flags" enum="TRACKER_RF_STATUS_FLAGS" display="bitmask">Bitmask: bit0=sig_valid, bit1=locked.</field>
+      <extensions/>
+      <field type="int32_t" name="node_local_id">Full-width local / GDT radio node id (radio node ids can exceed int8). 0 = not sent, use node_local; -1 unknown.</field>
+      <field type="int32_t" name="node_aircraft_id">Full-width aircraft radio node id. 0 = not sent, use node_aircraft; -1 unknown.</field>
+    </message>
+    <message id="11051" name="TRACKER_MESH_INFO">
+      <description>AntennaTracker DTC mesh node identity/health for remote-control GCS (one message per active node).</description>
+      <field type="uint32_t" name="time_boot_ms" units="ms">Timestamp (time since system boot).</field>
+      <field type="uint32_t" name="ip_addr">IPv4 address (network byte order); 0 if unknown.</field>
+      <field type="float" name="fpga_temp_c" units="degC">FPGA temperature; NaN if unknown.</field>
+      <field type="uint16_t" name="battery_raw">DTC UnitStatus.batteryVoltage raw (scale TBD; not necessarily volts); 65535 if unknown.</field>
+      <field type="int8_t" name="node_id" instance="true">Mesh node id (UnitStatus.nodeId); -1 unknown.</field>
+      <field type="uint8_t" name="flags" enum="TRACKER_MESH_INFO_FLAGS" display="bitmask">Bitmask: bit0=local, bit1=aircraft, bit2=active.</field>
+      <field type="char[16]" name="unit_name">DTC unitName (pilot identity; not an official tail number).</field>
+      <field type="char[16]" name="firm_version">DTC FirmVersion string.</field>
+      <field type="char[16]" name="model_number">DTC ModelNumber string.</field>
+      <extensions/>
+      <field type="int32_t" name="node_id_ext">Full-width mesh node id (radio node ids can exceed int8). 0 = not sent, use node_id; -1 unknown.</field>
     </message>
     <message id="11060" name="NAMED_VALUE_STRING">
       <description>Send a key-value pair as string. The use of this message is discouraged for normal packets, but a quite efficient way for testing new messages and getting experimental debug output.</description>
